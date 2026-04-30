@@ -70,6 +70,12 @@
                     Performa Kadus
                 </a>
                 @endif
+
+                <div class="text-[10px] font-bold text-slate-500 uppercase px-3 pt-6 pb-2 tracking-wider">Pengaturan</div>
+                <a href="{{ route('admin.settings.mobile') }}" class="flex items-center p-3 {{ request()->routeIs('admin.settings.mobile') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg transition">
+                    <i class="fas fa-mobile-alt w-6 text-center mr-3"></i>
+                    Mobile App
+                </a>
             </nav>
             <div class="p-4 border-t border-slate-800">
                 <div class="flex items-center p-2 bg-slate-800 rounded-xl">

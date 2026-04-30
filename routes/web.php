@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\WebController;
+use App\Http\Controllers\SettingController;
 use App\Models\Transaksi;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/metode-pembayaran', [WebController::class, 'metodePembayaran'])->name('metode-pembayaran.index');
     Route::post('/metode-pembayaran', [WebController::class, 'storeMetodePembayaran'])->name('metode-pembayaran.store');
     Route::delete('/metode-pembayaran/{id}', [WebController::class, 'deleteMetodePembayaran'])->name('metode-pembayaran.delete');
+
+    // Pengaturan
+    Route::get('/settings/mobile', [SettingController::class, 'mobile'])->name('admin.settings.mobile');
+    Route::put('/settings/mobile', [SettingController::class, 'updateMobile'])->name('admin.settings.mobile.update');
 });
 
 // Authenticated Routes (Any Role)
@@ -113,4 +118,3 @@ Route::get('/kwitansi/verify/{nomor}', function($nomor) {
         ->first();
     return view('pdf.kwitansi_verify', compact('transaksi', 'nomor'));
 })->name('kwitansi.verify');
-
