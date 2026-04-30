@@ -3,8 +3,8 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\WajibPajakController;
+use App\Http\Controllers\SettingController;
 use App\Models\MetodePembayaran;
-use App\Models\WajibPajak;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('/login', [AuthController::class, 'login']);
+Route::get('/app-settings', [SettingController::class, 'apiIndex']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
@@ -25,7 +26,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wajib-pajak/{id}', [WajibPajakController::class, 'show']);
 
     // Transaksi
-    Route::post('/transaksi/sync', [TransaksiController::class, 'sync']);
     Route::get('/transaksi/my', [TransaksiController::class, 'myTransactions']);
     Route::get('/transaksi/performance', [TransaksiController::class, 'performance']);
     Route::post('/transaksi', [TransaksiController::class, 'store']);
