@@ -68,6 +68,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Pengaturan
     Route::get('/settings/mobile', [SettingController::class, 'mobile'])->name('admin.settings.mobile');
     Route::put('/settings/mobile', [SettingController::class, 'updateMobile'])->name('admin.settings.mobile.update');
+
+    // Notifikasi
+    Route::get('/notifications', [WebController::class, 'notifications'])->name('admin.notifications');
+    Route::get('/notifications/count', [WebController::class, 'notificationCount'])->name('admin.notifications.count');
+    Route::post('/notifications/{id}/read', [WebController::class, 'markNotificationAsRead'])->name('admin.notifications.read');
 });
 
 // Authenticated Routes (Any Role)
@@ -79,6 +84,18 @@ Route::middleware('auth')->group(function () {
         // P0-4 Fix: Otorisasi Kwitansi
         if (Auth::user()->role !== 'admin' && $transaksi->user_id !== Auth::id()) {
             abort(403, 'Anda tidak memiliki akses ke kwitansi ini.');
+        }
+
+        // Ambil Pengaturan
+        $settings = \App\Models\Setting::where('group', 'mobile')->pluck('value', 'key');
+        $namaDesa = $settings['nama_desa'] ?? 'PEMERINTAH DESA';
+        $logoBase64 = null;
+
+        if (isset($settings['app_logo']) && file_exists(storage_path('app/public/' . $settings['app_logo']))) {
+            $logoPath = storage_path('app/public/' . $settings['app_logo']);
+            $logoExt = pathinfo($logoPath, PATHINFO_EXTENSION);
+            $logoMime = strtolower($logoExt) === 'jpg' ? 'jpeg' : $logoExt;
+            $logoBase64 = 'data:image/' . $logoMime . ';base64,' . base64_encode(file_get_contents($logoPath));
         }
 
         $wpExt = $transaksi->tanda_tangan_wp ? pathinfo($transaksi->tanda_tangan_wp, PATHINFO_EXTENSION) : 'png';
@@ -105,6 +122,8 @@ Route::middleware('auth')->group(function () {
             'verifyUrl'       => $verifyUrl,
             'qrBase64'        => $qrBase64,
             'tahun'           => date('Y', strtotime($transaksi->created_at)),
+            'namaDesa'        => $namaDesa,
+            'logoBase64'      => $logoBase64,
         ])->setPaper('A5', 'portrait');
         return $pdf->stream('kwitansi-' . $transaksi->nomor_dokumen . '.pdf');
     })->name('kwitansi.download');
@@ -116,5 +135,11 @@ Route::get('/kwitansi/verify/{nomor}', function($nomor) {
     $transaksi = Transaksi::with(['wajibPajak', 'user'])
         ->where('nomor_dokumen', $nomor)
         ->first();
-    return view('pdf.kwitansi_verify', compact('transaksi', 'nomor'));
+
+    // Ambil Pengaturan
+    $settings = \App\Models\Setting::where('group', 'mobile')->pluck('value', 'key');
+    $namaDesa = $settings['nama_desa'] ?? 'PEMERINTAH DESA';
+    $logoUrl = isset($settings['app_logo']) ? asset('storage/' . $settings['app_logo']) : null;
+
+    return view('pdf.kwitansi_verify', compact('transaksi', 'nomor', 'namaDesa', 'logoUrl'));
 })->name('kwitansi.verify');

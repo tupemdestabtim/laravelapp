@@ -1,3 +1,15 @@
+Push Github
+git status
 git add .
-git commit -m "update: deskripsi perubahan"
+git commit -m "Update project after AI changes"
 git push origin main
+
+Pull Github
+git pull origin main
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan migrate
+composer install --no-dev --optimize-autoloader
+chmod -R 775 storage bootstrap/cache

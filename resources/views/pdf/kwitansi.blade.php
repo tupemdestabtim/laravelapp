@@ -25,14 +25,30 @@
             border-bottom: 3px double #1e3a5f;
             padding-bottom: 12px;
             margin-bottom: 16px;
+            position: relative;
         }
 
+        .header .logo-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 60px;
+            height: 60px;
+        }
 
+        .header .logo-container img {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: contain;
+        }
 
-        .header .govt-name {
-            font-size: 10px;
-            color: #444;
-            letter-spacing: 0.5px;
+        .header .village-name {
+            font-size: 16px;
+            font-weight: 900;
+            color: #1e3a5f;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
         .header .title {
@@ -206,7 +222,12 @@
 
 {{-- ═══ HEADER ═══════════════════════════════════════ --}}
 <div class="header">
-    <div class="govt-name">PEMERINTAH DESA</div>
+    @if($logoBase64)
+    <div class="logo-container">
+        <img src="{{ $logoBase64 }}" alt="Logo">
+    </div>
+    @endif
+    <div class="village-name">{{ $namaDesa }}</div>
     <div class="title">Kwitansi Pembayaran PBB {{ $tahun }}</div>
     <div class="subtitle">Pajak Bumi dan Bangunan Perdesaan dan Perkotaan (PBB-P2)</div>
 </div>

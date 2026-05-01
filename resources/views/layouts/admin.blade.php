@@ -107,8 +107,32 @@
                     <h2 class="text-lg font-bold text-slate-800 tracking-tight">@yield('page_title', 'Dashboard')</h2>
                 </div>
                 <div class="flex items-center space-x-6">
+                    <a href="{{ route('admin.notifications') }}" class="relative text-slate-400 hover:text-indigo-600 transition">
+                        <i class="fas fa-bell text-xl"></i>
+                        @php $unreadCount = auth()->user()->unreadNotifications->count(); @endphp
+                        <span id="notification-badge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white {{ $unreadCount > 0 ? '' : 'hidden' }}">
+                            {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                        </span>
+                    </a>
+
+                    <script>
+                        // Polling notifikasi setiap 30 detik
+                        setInterval(function() {
+                            fetch('{{ route('admin.notifications.count') }}')
+                                .then(response => response.json())
+                                .then(data => {
+                                    const badge = document.getElementById('notification-badge');
+                                    if (data.count > 0) {
+                                        badge.innerText = data.count > 9 ? '9+' : data.count;
+                                        badge.classList.remove('hidden');
+                                    } else {
+                                        badge.classList.add('hidden');
+                                    }
+                                });
+                        }, 30000);
+                    </script>
                     <div class="hidden sm:flex flex-col items-end">
-                        <span class="text-xs font-bold text-slate-800">Minggu, 26 April 2026</span>
+                        <span class="text-xs font-bold text-slate-800">{{ now()->translatedFormat('l, d F Y') }}</span>
                         <span class="text-[10px] text-slate-400 uppercase tracking-widest">Server Online</span>
                     </div>
                 </div>

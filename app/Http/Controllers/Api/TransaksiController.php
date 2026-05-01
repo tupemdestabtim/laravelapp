@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use App\Models\WajibPajak;
+use App\Models\User;
+use App\Notifications\NewTransactionNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class TransaksiController extends Controller
@@ -21,11 +24,11 @@ class TransaksiController extends Controller
             'transactions.*.metode_pembayaran' => 'required|string',
             'transactions.*.latitude' => 'required|numeric',
             'transactions.*.longitude' => 'required|numeric',
-            'transactions.*.created_at' => 'required|date_format:Y-m-d H:i:s',
+            'transactions.*.created_at' => 'required|date_format:Y-m-d H:i:s',    
             // File dalam format base64
             'transactions.*.foto_bukti_base64' => 'required|string',
             'transactions.*.tanda_tangan_wp_base64' => 'required|string',
-            'transactions.*.tanda_tangan_kadus_base64' => 'required|string',
+            'transactions.*.tanda_tangan_kadus_base64' => 'required|string',      
             'transactions.*.bukti_transfer_base64' => 'nullable|string',
         ]);
 
@@ -55,7 +58,7 @@ class TransaksiController extends Controller
                 $fotoPath = $this->saveBase64Image($item['foto_bukti_base64'], 'bukti');
                 $ttdWPPath = $this->saveBase64Image($item['tanda_tangan_wp_base64'], 'ttd');
                 $ttdKadusPath = $this->saveBase64Image($item['tanda_tangan_kadus_base64'], 'ttd');
-                
+
                 $buktiTransferPath = null;
                 if (!empty($item['bukti_transfer_base64'])) {
                     $buktiTransferPath = $this->saveBase64Image($item['bukti_transfer_base64'], 'transfer');
@@ -81,6 +84,10 @@ class TransaksiController extends Controller
                     'created_at'         => $item['created_at'],
                 ]);
 
+                // Notify Admins
+                $admins = User::where('role', 'admin')->get();
+                Notification::send($admins, new NewTransactionNotification($transaksi));
+
                 $syncedIds[] = $item['id_client'];
 
             } catch (\Exception $e) {
@@ -96,7 +103,6 @@ class TransaksiController extends Controller
             'errors' => $errors
         ]);
     }
-
     private function saveBase64Image($base64String, $folder)
     {
         // Hilangkan header data:image/png;base64, jika ada
@@ -132,10 +138,10 @@ class TransaksiController extends Controller
             'wajib_pajak_id'     => 'required|exists:wajib_pajak,id',
             'nominal_bayar'      => 'required|numeric',
             'metode_pembayaran'  => 'required|string',
-            'foto_bukti'         => 'required|image|max:2048',
-            'bukti_transfer'     => 'nullable|image|max:2048',
-            'tanda_tangan_wp'    => 'required|image|max:1024',
-            'tanda_tangan_kadus' => 'required|image|max:1024',
+            'foto_bukti'         => 'required|image|max:10240',
+            'bukti_transfer'     => 'nullable|image|max:10240',
+            'tanda_tangan_wp'    => 'required|image|max:5120',
+            'tanda_tangan_kadus' => 'required|image|max:5120',
             'latitude'           => 'required|numeric',
             'longitude'          => 'required|numeric',
         ]);
@@ -191,6 +197,10 @@ class TransaksiController extends Controller
             'status_setoran'     => 'di_kadus',
         ]);
 
+        // Notify Admins
+        $admins = User::where('role', 'admin')->get();
+        Notification::send($admins, new NewTransactionNotification($transaksi));
+
         return response()->json($transaksi->load('wajibPajak'));
     }
 
@@ -220,12 +230,12 @@ class TransaksiController extends Controller
                 'nominal_bayar' => $trx->nominal_bayar,
                 'status' => $trx->status,
                 'catatan_verifikasi' => $trx->catatan_verifikasi,
-                'created_at' => $trx->created_at->format('Y-m-d H:i:s'),
+                'created_at' => $trx->created_at ? $trx->created_at->format('Y-m-d H:i:s') : null,
                 'verified_at' => $trx->verified_at ? $trx->verified_at->format('Y-m-d H:i:s') : null,
                 'wajib_pajak' => [
                     'nama' => $trx->wajibPajak->nama,
                     'nop' => $trx->wajibPajak->nop,
-                    'dusun' => $trx->wajibPajak->dusun->nama_dusun,
+                    'dusun' => $trx->wajibPajak->dusun->nama_dusun ?? '-',
                 ]
             ];
         });
@@ -320,6 +330,15 @@ class TransaksiController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
+        // Ambil Pengaturan
+        $settings = \App\Models\Setting::where('group', 'mobile')->pluck('value', 'key');
+        $namaDesa = $settings['nama_desa'] ?? 'PEMERINTAH DESA';
+        $logoBase64 = null;
+
+        if (isset($settings['app_logo'])) {
+            $logoBase64 = $this->imageToBase64($settings['app_logo']);
+        }
+
         // Konversi gambar ke base64 agar bisa embed di PDF DomPDF
         // Gunakan forceWhiteBackground = true untuk TTD agar tidak muncul kotak hitam (transparansi PNG)
         $ttdWpBase64    = $this->imageToBase64($transaksi->tanda_tangan_wp, true);
@@ -340,6 +359,8 @@ class TransaksiController extends Controller
             'verifyUrl'       => $verifyUrl,
             'qrBase64'        => $qrBase64,
             'tahun'           => date('Y', strtotime($transaksi->created_at)),
+            'namaDesa'        => $namaDesa,
+            'logoBase64'      => $logoBase64,
         ]);
 
         $pdf->setPaper('A5', 'portrait');

@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Models\MetodePembayaran;
 use App\Imports\WajibPajakImport;
 use App\Exports\TransaksiExport;
+use App\Notifications\TransactionStatusNotification;
+use Illuminate\Support\Facades\Notification;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -321,6 +323,9 @@ class WebController extends Controller
             ]);
         });
 
+        // Notify Kadus
+        $trx->user->notify(new TransactionStatusNotification($trx, 'lunas'));
+
         return back()->with('success', 'Transaksi berhasil diverifikasi! Status WP kini Lunas.');
     }
 
@@ -338,6 +343,9 @@ class WebController extends Controller
             'rejected_by' => Auth::id(),
             'rejected_at' => now(),
         ]);
+
+        // Notify Kadus
+        $trx->user->notify(new TransactionStatusNotification($trx, 'ditolak'));
 
         return back()->with('success', 'Transaksi telah ditolak.');
     }
@@ -433,6 +441,24 @@ class WebController extends Controller
     public function exportLaporan(Request $request)
     {
         return Excel::download(new TransaksiExport($request), 'Laporan_PBB_' . now()->format('YmdHis') . '.xlsx');
+    }
+
+    public function notifications()
+    {
+        $notifications = Auth::user()->notifications()->paginate(20);
+        return view('admin.notifications', compact('notifications'));
+    }
+
+    public function notificationCount()
+    {
+        return response()->json(['count' => Auth::user()->unreadNotifications->count()]);
+    }
+
+    public function markNotificationAsRead($id)
+    {
+        $notification = Auth::user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        return back();
     }
 
     public function logout(Request $request)

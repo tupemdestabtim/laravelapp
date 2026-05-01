@@ -178,9 +178,13 @@
 <body>
 <div class="card">
     <div class="card-header">
-        <div class="icon">🏛️</div>
-        <h1>Verifikasi Kwitansi PBB</h1>
-        <p>Sistem Informasi Pajak Bumi dan Bangunan</p>
+        @if($logoUrl)
+            <img src="{{ $logoUrl }}" style="width: 50px; height: 50px; object-fit: contain; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
+        @else
+            <div class="icon">🏛️</div>
+        @endif
+        <h1 style="text-transform: uppercase; font-size: 16px; margin-bottom: 4px;">{{ $namaDesa }}</h1>
+        <p>Verifikasi Kwitansi PBB Digital</p>
     </div>
     <div class="card-body">
 

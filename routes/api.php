@@ -31,6 +31,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/transaksi', [TransaksiController::class, 'store']);
     Route::get('/transaksi/{id}/kwitansi', [TransaksiController::class, 'kwitansi']);
 
+    // Notifikasi
+    Route::get('/notifications', function(Request $request) {
+        return response()->json($request->user()->notifications()->paginate(20));
+    });
+    Route::post('/notifications/{id}/read', function(Request $request, $id) {
+        $notification = $request->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        return response()->json(['message' => 'Read']);
+    });
+
     // Master Data untuk Mobile
     Route::get('/metode-pembayaran', function() {
         return response()->json(MetodePembayaran::where('is_active', true)->get());

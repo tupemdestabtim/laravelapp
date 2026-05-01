@@ -35,6 +35,12 @@ class Transaksi extends Model
         'rejected_at',
     ];
 
+    protected $casts = [
+        'verified_at' => 'datetime',
+        'rejected_at' => 'datetime',
+        'disetor_at' => 'datetime',
+    ];
+
     protected static function boot()
     {
         parent::boot();
