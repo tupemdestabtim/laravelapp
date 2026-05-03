@@ -70,6 +70,15 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
 // Authenticated Routes (Any Role)
 Route::middleware('auth')->group(function () {
+    // Secure private file serving
+    Route::get('/private-file/{path}', function ($path) {
+        $fullPath = storage_path('app/' . $path);
+        if (!file_exists($fullPath)) {
+            abort(404);
+        }
+        return response()->file($fullPath);
+    })->where('path', '.*')->name('private.file');
+
     // Kwitansi PDF
     Route::get('/kwitansi/{id}/download', function($id) {
         $transaksi = Transaksi::with(['wajibPajak', 'user'])->findOrFail($id);

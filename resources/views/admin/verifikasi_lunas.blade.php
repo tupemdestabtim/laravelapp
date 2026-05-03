@@ -47,8 +47,8 @@
                         <div class="text-[9px] text-slate-400 uppercase font-black tracking-widest">{{ $trx->user->dusun->nama_dusun ?? '-' }}</div>
                     </td>
                     <td class="px-6 py-5 text-center">
-                        <button onclick="showPhoto('{{ asset('storage/' . $trx->foto_bukti) }}')" class="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden border border-slate-200 hover:scale-110 transition mx-auto shadow-sm">
-                            <img src="{{ asset('storage/' . $trx->foto_bukti) }}" class="w-full h-full object-cover">
+                        <button onclick="showPhoto('{{ route('private.file', $trx->foto_bukti) }}')" class="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden border border-slate-200 hover:scale-110 transition mx-auto shadow-sm">
+                            <img src="{{ route('private.file', $trx->foto_bukti) }}" class="w-full h-full object-cover">
                         </button>
                     </td>
                     <td class="px-6 py-5 text-center">

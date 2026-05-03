@@ -60,8 +60,8 @@
                     </td>
                     <td class="px-6 py-5 text-center">
                         <div class="flex items-center justify-center gap-2">
-                            <button onclick="showPhoto('{{ asset('storage/' . $trx->foto_bukti) }}')" class="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 hover:ring-4 hover:ring-indigo-50 transition shadow-sm">
-                                <img src="{{ asset('storage/' . $trx->foto_bukti) }}" class="w-full h-full object-cover">
+                            <button onclick="showPhoto('{{ route('private.file', $trx->foto_bukti) }}')" class="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 hover:ring-4 hover:ring-indigo-50 transition shadow-sm">
+                                <img src="{{ route('private.file', $trx->foto_bukti) }}" class="w-full h-full object-cover">
                             </button>
                             <a href="https://www.google.com/maps/search/?api=1&query={{ $trx->latitude }},{{ $trx->longitude }}" target="_blank" class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition shadow-sm" title="Buka Peta">
                                 <i class="fas fa-map-marker-alt text-[10px]"></i>
@@ -80,6 +80,7 @@
                     <td class="px-6 py-5 text-center">
                         <div class="flex flex-col items-center gap-2">
                             <button onclick="showDetail({
+                                id: '{{ $trx->id }}',
                                 nomor_dokumen: '{{ $trx->nomor_dokumen }}',
                                 wp_nama: '{{ $trx->wajibPajak->nama }}',
                                 nop: '{{ $trx->wajibPajak->nop }}',
@@ -88,10 +89,10 @@
                                 metode: '{{ $trx->metode_pembayaran }}',
                                 lat: '{{ $trx->latitude }}',
                                 lng: '{{ $trx->longitude }}',
-                                foto_bukti: '{{ asset('storage/' . $trx->foto_bukti) }}',
-                                foto_transfer: '{{ $trx->bukti_transfer ? asset('storage/' . $trx->bukti_transfer) : '' }}',
-                                ttd_wp: '{{ asset('storage/' . $trx->tanda_tangan_wp) }}',
-                                ttd_kadus: '{{ asset('storage/' . $trx->tanda_tangan_kadus) }}',
+                                foto_bukti: '{{ route('private.file', $trx->foto_bukti) }}',
+                                foto_transfer: '{{ $trx->bukti_transfer ? route('private.file', $trx->bukti_transfer) : '' }}',
+                                ttd_wp: '{{ route('private.file', $trx->tanda_tangan_wp) }}',
+                                ttd_kadus: '{{ route('private.file', $trx->tanda_tangan_kadus) }}',
                                 status: '{{ $trx->status }}'
                             })" class="inline-block bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg transition active:scale-95 font-black text-[9px] uppercase tracking-widest shadow-lg shadow-slate-100">
                                 LIHAT DETAIL
