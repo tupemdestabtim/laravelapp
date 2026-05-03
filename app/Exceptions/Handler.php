@@ -26,5 +26,16 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        $this->renderable(function (Throwable $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') && !config('app.debug')) {
+                // Ensure no sensitive data leaks on 500 errors in production
+                if (!$e instanceof \Symfony\Component\HttpKernel\Exception\HttpException) {
+                    return response()->json([
+                        'message' => 'Server Error. Please try again later.'
+                    ], 500);
+                }
+            }
+        });
     }
 }

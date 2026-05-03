@@ -53,7 +53,7 @@ class WajibPajakController extends Controller
                 'data' => $items
             ]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => 'Server Error. Please try again later.'], 500);
         }
     }
 

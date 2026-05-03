@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\WajibPajakController;
 use App\Http\Controllers\SettingController;
 use App\Models\MetodePembayaran;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::get('/app-settings', [SettingController::class, 'apiIndex']);
 
 Route::middleware('auth:sanctum')->group(function () {

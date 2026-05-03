@@ -213,9 +213,8 @@ fun KwitansiScreen(navController: NavController, transaksiId: Int) {
                             val nomorDok = transactionDetail?.nomorDokumen ?: "Kwitansi PBB"
                             val wpNama = transactionDetail?.wajibPajak?.nama ?: "Wajib Pajak"
                             
-                            // Base URL from .env or just use the local IP for now
-                            // Verification link
-                            val verifyUrl = "http://192.168.1.4/pbb/public/kwitansi/verify/$nomorDok"
+                            val baseUrl = RetrofitClient.BASE_URL.replace("api/", "")
+                            val verifyUrl = "${baseUrl}kwitansi/verify/$nomorDok"
                             
                             val message = "Halo Bapak/Ibu $wpNama, berikut adalah bukti pembayaran PBB Anda.\n\n" +
                                     "Nomor Dokumen: $nomorDok\n" +

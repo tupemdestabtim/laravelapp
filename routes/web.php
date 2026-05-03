@@ -11,14 +11,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/create-storage-link', function () {
-    try {
-        \Illuminate\Support\Facades\Artisan::call('storage:link');
-        return "Storage link berhasil dibuat via Artisan!";
-    } catch (\Exception $e) {
-        return "Gagal membuat link: " . $e->getMessage();
-    }
-});
+
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -100,14 +93,14 @@ Route::middleware('auth')->group(function () {
 
         $wpExt = $transaksi->tanda_tangan_wp ? pathinfo($transaksi->tanda_tangan_wp, PATHINFO_EXTENSION) : 'png';
         $wpMime = strtolower($wpExt) === 'jpg' ? 'jpeg' : $wpExt;
-        $ttdWpBase64 = file_exists(storage_path('app/public/' . $transaksi->tanda_tangan_wp))
-            ? 'data:image/' . $wpMime . ';base64,' . base64_encode(file_get_contents(storage_path('app/public/' . $transaksi->tanda_tangan_wp)))
+        $ttdWpBase64 = file_exists(storage_path('app/' . $transaksi->tanda_tangan_wp))
+            ? 'data:image/' . $wpMime . ';base64,' . base64_encode(file_get_contents(storage_path('app/' . $transaksi->tanda_tangan_wp)))
             : null;
 
         $kadusExt = $transaksi->tanda_tangan_kadus ? pathinfo($transaksi->tanda_tangan_kadus, PATHINFO_EXTENSION) : 'png';
         $kadusMime = strtolower($kadusExt) === 'jpg' ? 'jpeg' : $kadusExt;
-        $ttdKadusBase64 = file_exists(storage_path('app/public/' . $transaksi->tanda_tangan_kadus))
-            ? 'data:image/' . $kadusMime . ';base64,' . base64_encode(file_get_contents(storage_path('app/public/' . $transaksi->tanda_tangan_kadus)))
+        $ttdKadusBase64 = file_exists(storage_path('app/' . $transaksi->tanda_tangan_kadus))
+            ? 'data:image/' . $kadusMime . ';base64,' . base64_encode(file_get_contents(storage_path('app/' . $transaksi->tanda_tangan_kadus)))
             : null;
         $verifyUrl  = url('/kwitansi/verify/' . $transaksi->nomor_dokumen);
         $qrImage    = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(150)->margin(1)->generate($verifyUrl);

@@ -54,6 +54,15 @@ class TransaksiController extends Controller
                     continue;
                 }
 
+                // P0-3 Fix: Enforce scoping by dusun_id for non-admins
+                if ($user->role !== 'admin' && $wp->dusun_id !== $user->dusun_id) {
+                    $errors[] = [
+                        'id_client' => $item['id_client'],
+                        'error' => "Unauthorized to sync transaction for this Wajib Pajak."
+                    ];
+                    continue;
+                }
+
                 // Decode dan simpan file
                 $fotoPath = $this->saveBase64Image($item['foto_bukti_base64'], 'bukti');
                 $ttdWPPath = $this->saveBase64Image($item['tanda_tangan_wp_base64'], 'ttd');
@@ -106,23 +115,40 @@ class TransaksiController extends Controller
     private function saveBase64Image($base64String, $folder)
     {
         // Hilangkan header data:image/png;base64, jika ada
-        if (preg_match('/^data:image\/(\w+);base64,/', $base64String, $type)) {
+        if (preg_match('/^data:image\/(\w+);base64,/', $base64String, $match)) {
             $base64String = substr($base64String, strpos($base64String, ',') + 1);
-            $type = strtolower($type[1]); // png, jpg, etc
-        } else {
-            $type = 'png'; // default
         }
 
-        $base64String = base64_decode($base64String);
+        $decodedBytes = base64_decode($base64String, true);
 
-        if ($base64String === false) {
-            throw new \Exception('Base64 decode failed');
+        if ($decodedBytes === false) {
+            throw new \Exception('Invalid Base64 encoding.');
         }
 
-        $fileName = \Illuminate\Support\Str::uuid() . '.' . $type;
+        // Limit size to ~5MB
+        if (strlen($decodedBytes) > 5 * 1024 * 1024) {
+            throw new \Exception('Image size exceeds 5MB limit.');
+        }
+
+        // Strict mime validation via Magic Bytes
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->buffer($decodedBytes);
+
+        $allowedMimeTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+        ];
+
+        if (!array_key_exists($mimeType, $allowedMimeTypes)) {
+            throw new \Exception("Invalid image type ($mimeType). Only JPEG, PNG, and WebP are allowed.");
+        }
+
+        $extension = $allowedMimeTypes[$mimeType];
+        $fileName = \Illuminate\Support\Str::uuid() . '.' . $extension;
         $path = $folder . '/' . $fileName;
 
-        Storage::disk('public')->put($path, $base64String);
+        Storage::disk('local')->put($path, $decodedBytes);
 
         return $path;
     }
@@ -138,10 +164,10 @@ class TransaksiController extends Controller
             'wajib_pajak_id'     => 'required|exists:wajib_pajak,id',
             'nominal_bayar'      => 'required|numeric',
             'metode_pembayaran'  => 'required|string',
-            'foto_bukti'         => 'required|image|max:10240',
-            'bukti_transfer'     => 'nullable|image|max:10240',
-            'tanda_tangan_wp'    => 'required|image|max:5120',
-            'tanda_tangan_kadus' => 'required|image|max:5120',
+            'foto_bukti'         => 'required|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'bukti_transfer'     => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'tanda_tangan_wp'    => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'tanda_tangan_kadus' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
             'latitude'           => 'required|numeric',
             'longitude'          => 'required|numeric',
         ]);
@@ -172,13 +198,13 @@ class TransaksiController extends Controller
         $isKurangBayar = $request->nominal_bayar < $wp->total;
 
         // Simpan File
-        $fotoPath   = $request->file('foto_bukti')->store('bukti', 'public');
-        $ttdWPPath  = $request->file('tanda_tangan_wp')->store('ttd', 'public');
-        $ttdKadusPath = $request->file('tanda_tangan_kadus')->store('ttd', 'public');
+        $fotoPath   = $request->file('foto_bukti')->store('bukti', 'local');
+        $ttdWPPath  = $request->file('tanda_tangan_wp')->store('ttd', 'local');
+        $ttdKadusPath = $request->file('tanda_tangan_kadus')->store('ttd', 'local');
 
         $buktiTransferPath = null;
         if ($request->hasFile('bukti_transfer')) {
-            $buktiTransferPath = $request->file('bukti_transfer')->store('transfer', 'public');
+            $buktiTransferPath = $request->file('bukti_transfer')->store('transfer', 'local');
         }
 
         $transaksi = Transaksi::create([
@@ -377,7 +403,7 @@ class TransaksiController extends Controller
     private function imageToBase64(?string $path, bool $forceWhiteBackground = false): ?string
     {
         if (!$path) return null;
-        $fullPath = Storage::disk('public')->path($path);
+        $fullPath = Storage::disk('local')->path($path);
         if (!file_exists($fullPath)) return null;
 
         $type = pathinfo($fullPath, PATHINFO_EXTENSION);
